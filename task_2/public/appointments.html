@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Appointments</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef4fa;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #00000015;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3a5f;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+
+        th, td {
+            padding: 13px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 6px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        .error {
+            color: red;
+        }
+
+        @media print {
+            button {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>All Booked Appointments</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Appointment ID</th>
+                <th>Patient Name</th>
+                <th>Doctor Name</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody id="appointmentList">
+            <tr>
+                <td colspan="6">Loading appointments...</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p id="error" class="error"></p>
+
+    <button onclick="window.location.href='/'">
+        Back to Booking
+    </button>
+
+    <button onclick="window.print()">
+        Print Appointments
+    </button>
+
+</div>
+
+<script>
+
+    async function loadAppointments() {
+
+        try {
+
+            const response = await fetch("/appointments");
+
+            if (!response.ok) {
+                throw new Error("Unable to load appointments");
+            }
+
+            const data = await response.json();
+
+            const appointments = data.appointments;
+
+            const list = document.getElementById("appointmentList");
+
+            list.innerHTML = "";
+
+            if (appointments.length === 0) {
+
+                list.innerHTML = `
+                    <tr>
+                        <td colspan="6">No appointments booked yet.</td>
+                    </tr>
+                `;
+
+                return;
+            }
+
+            appointments.forEach(appointment => {
+
+                const row = document.createElement("tr");
+
+                const values = [
+                    appointment.appointmentId,
+                    appointment.patientName,
+                    appointment.doctor,
+                    appointment.date,
+                    appointment.time,
+                    appointment.status
+                ];
+
+                values.forEach(value => {
+
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+                    row.appendChild(cell);
+
+                });
+
+                list.appendChild(row);
+
+            });
+
+        } catch (err) {
+
+            document.getElementById("error").textContent = err.message;
+
+        }
+
+    }
+
+    loadAppointments();
+
+</script>
+
+</body>
+</html>

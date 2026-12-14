@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generated Canteen Bill</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef4fa;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #00000015;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #1e3a5f;
+        }
+
+        .success {
+            text-align: center;
+            background: #dcfce7;
+            color: #15803d;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .details {
+            line-height: 2;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        .summary {
+            text-align: right;
+            line-height: 2;
+            margin-top: 20px;
+        }
+
+        .total {
+            color: #15803d;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 10px 5px 0 0;
+            border: none;
+            border-radius: 6px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        .back {
+            background: #64748b;
+        }
+
+        @media print {
+            button {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container" id="billContainer">
+
+    <h1>College Canteen</h1>
+
+    <div class="success">
+        <h2>Bill Generated Successfully!</h2>
+    </div>
+
+    <div class="details">
+        <p><strong>Order ID:</strong> <span id="orderId"></span></p>
+        <p><strong>Student Name:</strong> <span id="studentName"></span></p>
+        <p><strong>Order Status:</strong> <span id="status"></span></p>
+    </div>
+
+    <h2>Bill Details</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Food Item</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Amount</th>
+            </tr>
+        </thead>
+
+        <tbody id="billItems"></tbody>
+    </table>
+
+    <div class="summary">
+        <p>Subtotal: ₹<span id="subtotal"></span></p>
+        <p>GST (5%): ₹<span id="gst"></span></p>
+        <p class="total">Grand Total: ₹<span id="total"></span></p>
+    </div>
+
+    <button onclick="window.print()">Print Bill</button>
+
+    <button class="back" onclick="window.location.href='/'">
+        New Order
+    </button>
+
+    <button class="back" onclick="window.location.href='/orders.html'">
+        View All Orders
+    </button>
+
+</div>
+
+<script>
+
+const order = JSON.parse(sessionStorage.getItem("bill"));
+
+if (!order) {
+
+    document.getElementById("billContainer").innerHTML =
+        `<h2>No bill found. Please generate an order first.</h2>
+         <button onclick="window.location.href='/'">Go Back</button>`;
+
+} else {
+
+    document.getElementById("orderId").textContent = order.orderId;
+    document.getElementById("studentName").textContent = order.studentName;
+    document.getElementById("status").textContent = order.status;
+
+    const items = document.getElementById("billItems");
+
+    order.items.forEach(item => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+            item.item,
+            item.quantity,
+            "₹" + Number(item.price).toFixed(2),
+            "₹" + Number(item.amount).toFixed(2)
+        ];
+
+        values.forEach(value => {
+
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+
+        });
+
+        items.appendChild(row);
+
+    });
+
+    document.getElementById("subtotal").textContent =
+        Number(order.subtotal).toFixed(2);
+
+    document.getElementById("gst").textContent =
+        Number(order.gst).toFixed(2);
+
+    document.getElementById("total").textContent =
+        Number(order.total).toFixed(2);
+
+}
+
+</script>
+
+</body>
+</html>

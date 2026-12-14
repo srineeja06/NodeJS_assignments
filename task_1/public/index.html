@@ -1,0 +1,290 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canteen Billing System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef4fa;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #00000015;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3a5f;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        .food-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-top: 10px;
+            background: #f8fafc;
+            border-radius: 6px;
+        }
+
+        .food-item label {
+            flex: 1;
+            margin: 0;
+        }
+
+        .food-item input[type="checkbox"] {
+            width: auto;
+        }
+
+        .food-item input[type="number"] {
+            width: 80px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 22px;
+            border: none;
+            border-radius: 6px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .all-btn {
+            background: #64748b;
+            margin-top: 10px;
+        }
+
+        .error {
+            color: #dc2626;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>College Canteen Billing System</h1>
+
+    <form id="orderForm">
+
+        <label>Student Name</label>
+        <input
+            type="text"
+            id="studentName"
+            placeholder="Enter student name"
+            required
+        >
+
+        <h3>Select Food Items</h3>
+
+        <div id="menu">Loading menu...</div>
+
+        <button type="submit">Generate Bill</button>
+
+        <button
+            type="button"
+            class="all-btn"
+            onclick="window.location.href='/orders.html'">
+            View All Orders
+        </button>
+
+    </form>
+
+    <p id="error" class="error"></p>
+
+</div>
+
+<script>
+
+const menuDiv = document.getElementById("menu");
+const form = document.getElementById("orderForm");
+const error = document.getElementById("error");
+
+let foodMenu = [];
+
+// Load menu from API
+async function loadMenu() {
+
+    try {
+
+        const response = await fetch("/menu");
+
+        if (!response.ok) {
+            throw new Error("Unable to load menu");
+        }
+
+        const data = await response.json();
+
+        foodMenu = data.menu;
+
+        menuDiv.innerHTML = "";
+
+        foodMenu.forEach(food => {
+
+            const div = document.createElement("div");
+            div.className = "food-item";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.id = `food-${food.id}`;
+
+            const label = document.createElement("label");
+            label.htmlFor = checkbox.id;
+            label.textContent = `${food.name} - ₹${food.price}`;
+
+            const quantity = document.createElement("input");
+            quantity.type = "number";
+            quantity.id = `quantity-${food.id}`;
+            quantity.min = "1";
+            quantity.max = "100";
+            quantity.value = "1";
+            quantity.disabled = true;
+
+            checkbox.addEventListener("change", () => {
+                quantity.disabled = !checkbox.checked;
+            });
+
+            div.appendChild(checkbox);
+            div.appendChild(label);
+            div.appendChild(quantity);
+
+            menuDiv.appendChild(div);
+
+        });
+
+    } catch (err) {
+        error.textContent = err.message;
+    }
+
+}
+
+// Submit order
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    error.textContent = "";
+
+    const studentName =
+        document.getElementById("studentName").value.trim();
+
+    const items = [];
+
+    foodMenu.forEach(food => {
+
+        const checkbox =
+            document.getElementById(`food-${food.id}`);
+
+        const quantity =
+            document.getElementById(`quantity-${food.id}`);
+
+        if (checkbox.checked) {
+
+            items.push({
+                id: food.id,
+                quantity: Number(quantity.value)
+            });
+
+        }
+
+    });
+
+    if (items.length === 0) {
+        error.textContent = "Please select at least one food item.";
+        return;
+    }
+
+    for (const item of items) {
+
+        if (
+            !Number.isInteger(item.quantity) ||
+            item.quantity < 1 ||
+            item.quantity > 100
+        ) {
+            error.textContent = "Enter a valid quantity between 1 and 100.";
+            return;
+        }
+
+    }
+
+    try {
+
+        const response = await fetch("/bill", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                studentName,
+                items
+            })
+        });
+
+        const responseData = await response.json();
+
+        if (!response.ok) {
+            error.textContent = responseData.message;
+            return;
+        }
+
+        // Store latest bill
+        sessionStorage.setItem(
+            "bill",
+            JSON.stringify(responseData.bill)
+        );
+
+        // Redirect to bill page
+        window.location.href = "/bill.html";
+
+    } catch (err) {
+
+        error.textContent = "Unable to connect to server.";
+
+    }
+
+});
+
+loadMenu();
+
+</script>
+
+</body>
+</html>

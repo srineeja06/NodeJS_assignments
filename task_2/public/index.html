@@ -1,0 +1,246 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Appointment Booking</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef4fa;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #00000015;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #1e3a5f;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 22px;
+            border: none;
+            border-radius: 6px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .all-btn {
+            background: #64748b;
+            margin-top: 10px;
+        }
+
+        .error {
+            color: #dc2626;
+            margin-top: 15px;
+        }
+
+        .success {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 8px;
+            line-height: 1.8;
+        }
+
+        .success h2 {
+            color: #15803d;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Doctor Appointment Booking</h1>
+
+    <form id="appointmentForm">
+
+        <label>Patient Name</label>
+        <input type="text" id="patientName"
+               placeholder="Enter patient name" required>
+
+        <label>Phone Number</label>
+        <input type="tel" id="phone"
+               placeholder="Enter 10 digit phone number"
+               maxlength="10" pattern="[0-9]{10}" required>
+
+        <label>Select Doctor</label>
+        <select id="doctor" required>
+            <option value="">-- Select Doctor --</option>
+            <option>Dr. Smith (Cardiology)</option>
+            <option>Dr. Kumar (Neurology)</option>
+            <option>Dr. Priya (Dermatology)</option>
+        </select>
+
+        <label>Appointment Date</label>
+        <input type="date" id="date" required>
+
+        <label>Appointment Time</label>
+        <select id="time" required>
+            <option value="">-- Select Time Slot --</option>
+            <option>09:00 AM</option>
+            <option>10:00 AM</option>
+            <option>11:00 AM</option>
+            <option>12:00 PM</option>
+            <option>02:00 PM</option>
+            <option>03:00 PM</option>
+            <option>04:00 PM</option>
+        </select>
+
+        <button type="submit">Book Appointment</button>
+
+        <button type="button" class="all-btn"
+            onclick="window.location.href='/appointments.html'">
+            View All Appointments
+        </button>
+
+    </form>
+
+    <p id="error" class="error"></p>
+
+    <div id="success" class="success">
+        <h2>Appointment Booked Successfully!</h2>
+
+        <p><strong>Appointment ID:</strong> <span id="appointmentId"></span></p>
+        <p><strong>Doctor Name:</strong> <span id="confirmedDoctor"></span></p>
+        <p><strong>Appointment Date:</strong> <span id="confirmedDate"></span></p>
+        <p><strong>Appointment Time:</strong> <span id="confirmedTime"></span></p>
+    </div>
+
+</div>
+
+<script>
+
+    const form = document.getElementById("appointmentForm");
+    const error = document.getElementById("error");
+    const success = document.getElementById("success");
+
+    // Set minimum appointment date
+    const today = new Date();
+
+    const localDate = new Date(
+        today.getTime() - today.getTimezoneOffset() * 60000
+    ).toISOString().split("T")[0];
+
+    document.getElementById("date").min = localDate;
+
+    // Book appointment
+    form.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        error.textContent = "";
+        success.style.display = "none";
+
+        const data = {
+            patientName: document.getElementById("patientName").value.trim(),
+            phone: document.getElementById("phone").value.trim(),
+            doctor: document.getElementById("doctor").value,
+            date: document.getElementById("date").value,
+            time: document.getElementById("time").value
+        };
+
+        if (!data.patientName) {
+            error.textContent = "Please enter patient name.";
+            return;
+        }
+
+        if (!/^\d{10}$/.test(data.phone)) {
+            error.textContent = "Phone number must contain exactly 10 digits.";
+            return;
+        }
+
+        if (data.date < localDate) {
+            error.textContent = "Please select a future date.";
+            return;
+        }
+
+        try {
+
+            const response = await fetch("/appointments", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(data)
+            });
+
+            const responseData = await response.json();
+
+            if (!response.ok) {
+                error.textContent = responseData.message;
+                return;
+            }
+
+            const appointment = responseData.appointment;
+
+            // Display booking confirmation on same page
+            document.getElementById("appointmentId").textContent =
+                appointment.appointmentId;
+
+            document.getElementById("confirmedDoctor").textContent =
+                appointment.doctor;
+
+            document.getElementById("confirmedDate").textContent =
+                appointment.date;
+
+            document.getElementById("confirmedTime").textContent =
+                appointment.time;
+
+            success.style.display = "block";
+
+            // Reset form for next booking
+            form.reset();
+
+        } catch (err) {
+
+            error.textContent = "Unable to connect to server.";
+
+        }
+
+    });
+
+</script>
+
+</body>
+</html>
